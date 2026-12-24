@@ -1,8 +1,8 @@
 // =================================================================
-// SERVICE WORKER - NİHAİ, GÜVENLİ VE TAM KAPSAMLI SÜRÜM (A57)
+// SERVICE WORKER - NİHAİ, GÜVENLİ VE TAM KAPSAMLI SÜRÜM (A58)
 // =================================================================
 
-const CACHE_NAME = 'magical-coloring-A57';
+const CACHE_NAME = 'magical-coloring-A58';
 
 const FILES_TO_CACHE = [
     // Çekirdek Dosyalar
@@ -11,7 +11,6 @@ const FILES_TO_CACHE = [
     './about.html',
     './privacy.html',
     './terms.html',
-    './refund.html',
     './contact.html',
     './styles.css',
     './script.js',
@@ -191,7 +190,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
     event.respondWith(
-        caches.match(event.request).then((response) => {
+        caches.match(event.request, { ignoreSearch: true }).then((response) => {
             return response || fetch(event.request);
         })
     );
