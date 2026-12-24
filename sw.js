@@ -1,8 +1,8 @@
 // =================================================================
-// SERVICE WORKER - NİHAİ, GÜVENLİ VE TAM KAPSAMLI SÜRÜM (A58)
+// SERVICE WORKER - NİHAİ, GÜVENLİ VE TAM KAPSAMLI SÜRÜM (A59)
 // =================================================================
 
-const CACHE_NAME = 'magical-coloring-A58';
+const CACHE_NAME = 'magical-coloring-A59';
 
 const FILES_TO_CACHE = [
     // Çekirdek Dosyalar
