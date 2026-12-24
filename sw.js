@@ -1,8 +1,8 @@
 // =================================================================
-// SERVICE WORKER - NİHAİ, GÜVENLİ VE TAM KAPSAMLI SÜRÜM (A59)
+// SERVICE WORKER - OTOMATİK GÜNCELLENEN SÜRÜM (A60)
 // =================================================================
 
-const CACHE_NAME = 'magical-coloring-A59';
+const CACHE_NAME = 'magical-coloring-A60';
 
 const FILES_TO_CACHE = [
     // Çekirdek Dosyalar
@@ -26,7 +26,7 @@ const FILES_TO_CACHE = [
     // Harici FontAwesome
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css',
 
-    // --- SCRATCH CITY GÖRSELLERİ (YENİ EKLENDİ) ---
+    // --- SCRATCH CITY GÖRSELLERİ ---
     './assets/scratch/paris_back.jpg', './assets/scratch/paris_front.jpg',
     './assets/scratch/ny_back.jpg', './assets/scratch/ny_front.jpg',
     './assets/scratch/rome_back.jpg', './assets/scratch/rome_front.jpg',
@@ -149,46 +149,80 @@ const FILES_TO_CACHE = [
     './template-images/wizzard_colored_thumb.png', './template-images/wizzard_outline_thumb.png'
 ];
 
-// 1. Install: Güvenli ve Kapsamlı Önbelleğe Alma
+// 1. Install: Çekirdek ve görsel dosyalarını hızlıca güncel haliyle önbelleğe al
 self.addEventListener('install', (event) => {
     self.skipWaiting();
-    console.log('[ServiceWorker] Install: Safe caching starting...');
     event.waitUntil(
         caches.open(CACHE_NAME).then(async (cache) => {
-            console.log('[ServiceWorker] Caching individual files...');
-            for (const fileUrl of FILES_TO_CACHE) {
-                try {
-                    // Harici linkler için 'no-cors' modunu kullanmak daha güvenlidir.
-                    const request = new Request(fileUrl, { mode: 'no-cors' });
-                    const response = await fetch(request);
-                    await cache.put(request, response);
-                } catch (err) {
-                    console.warn(`[ServiceWorker] Failed to cache: ${fileUrl}`, err);
-                }
+            const batchSize = 10;
+            for (let i = 0; i < FILES_TO_CACHE.length; i += batchSize) {
+                const batch = FILES_TO_CACHE.slice(i, i + batchSize);
+                await Promise.allSettled(
+                    batch.map(async (fileUrl) => {
+                        const isExternal = fileUrl.startsWith('http');
+                        const request = isExternal
+                            ? new Request(fileUrl, { mode: 'no-cors' })
+                            : new Request(fileUrl, { cache: 'reload' });
+                        const response = await fetch(request);
+                        if (response.ok || response.type === 'opaque') {
+                            await cache.put(request, response);
+                        }
+                    })
+                );
             }
         })
     );
 });
 
-// 2. Activate: Eski cache'leri sil
+// 2. Activate: Eski A59 ve önceki tüm önbellekleri temizle ve hemen kontrolü al
 self.addEventListener('activate', (event) => {
-    console.log('[ServiceWorker] Activate');
     event.waitUntil(
         caches.keys().then((keyList) =>
-            Promise.all(keyList.map((key) => {
-                if (key !== CACHE_NAME) {
-                    console.log('[ServiceWorker] Removing old cache:', key);
-                    return caches.delete(key);
-                }
-            }))
-        )
+            Promise.all(
+                keyList.map((key) => {
+                    if (key !== CACHE_NAME) {
+                        return caches.delete(key);
+                    }
+                })
+            )
+        ).then(() => self.clients.claim())
     );
-    return self.clients.claim();
 });
 
-// 3. Fetch: Cache First Stratejisi
+// 3. Fetch: HTML/JS/CSS için Önce İnternet (Network-First), Görseller için Önce Önbellek (Cache-First)
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
+    if (!event.request.url.startsWith('http')) return;
+
+    const url = new URL(event.request.url);
+    const isSameOrigin = url.origin === self.location.origin;
+    const isCoreFile =
+        event.request.mode === 'navigate' ||
+        url.pathname === '/' ||
+        url.pathname.endsWith('.html') ||
+        url.pathname.endsWith('.js') ||
+        url.pathname.endsWith('.css') ||
+        url.pathname.endsWith('.json');
+
+    if (isSameOrigin && isCoreFile) {
+        event.respondWith(
+            (event.request.mode === 'navigate'
+                ? fetch(event.request)
+                : fetch(event.request, { cache: 'no-cache' })
+            )
+                .then((networkResponse) => {
+                    if (networkResponse && networkResponse.ok) {
+                        const copy = networkResponse.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+                    }
+                    return networkResponse;
+                })
+                .catch(() => caches.match(event.request, { ignoreSearch: true }))
+        );
+        return;
+    }
+
+    // Görseller ve diğer varlıklar: Hız ve offline oyun için Cache-First
     event.respondWith(
         caches.match(event.request, { ignoreSearch: true }).then((response) => {
             return response || fetch(event.request);
