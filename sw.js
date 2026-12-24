@@ -1,8 +1,8 @@
 // =================================================================
-// SERVICE WORKER - NİHAİ, GÜVENLİ VE TAM KAPSAMLI SÜRÜM (A56)
+// SERVICE WORKER - NİHAİ, GÜVENLİ VE TAM KAPSAMLI SÜRÜM (A57)
 // =================================================================
 
-const CACHE_NAME = 'magical-coloring-A56';
+const CACHE_NAME = 'magical-coloring-A57';
 
 const FILES_TO_CACHE = [
     // Çekirdek Dosyalar
@@ -152,6 +152,7 @@ const FILES_TO_CACHE = [
 
 // 1. Install: Güvenli ve Kapsamlı Önbelleğe Alma
 self.addEventListener('install', (event) => {
+    self.skipWaiting();
     console.log('[ServiceWorker] Install: Safe caching starting...');
     event.waitUntil(
         caches.open(CACHE_NAME).then(async (cache) => {

@@ -18,7 +18,7 @@ console.log('🚀 Magical Coloring Game Ana Script Yükleniyor...');
 let hasInitialized = false; // Bu bayrak, initialize fonksiyonunun sadece bir kere çalışmasını garantiler.
 
 // --- BÖLÜM 1: GLOBAL DEĞİŞKENLER VE TEMEL AYARLAR ---
-
+localStorage.setItem('isPremium', 'true'); // Oyun artık tamamen ücretsiz
 let isPremiumUser = localStorage.getItem('isPremium') === 'true';
 let currentTool = 'pencil';
 let currentColor = '#FF00FF';
